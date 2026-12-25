@@ -12,14 +12,6 @@ features:
       usage_hint: help
       should_escape: true
   shortcuts:
-    - name: Join ping group
-      type: message
-      callback_id: add_to_ping_group
-      description: Join a ping group mentioned in this message
-    - name: Leave ping group
-      type: message
-      callback_id: leave_ping_group
-      description: Leave a ping group mentioned in this message
     - name: Purge messages
       type: message
       callback_id: purge_messages

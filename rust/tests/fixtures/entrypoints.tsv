@@ -29,15 +29,11 @@ observer	member_left_channel	autojoin
 action	leave_ping_group	autojoin
 action	remove_from_ping_group_on_leave	autojoin
 action	admin_remove_from_ping_group	autojoin
-action	shortcut_join_group_choice	autojoin
-action	shortcut_leave_group_choice	autojoin
 action pattern	^iz_config/	watchall
 action	eepy_confirm	eepy
 action	health_open_log	health_monitor
 action	health_resume	health_monitor
 view	health_settings	health_monitor
-shortcut	add_to_ping_group	autojoin
-shortcut	leave_ping_group	autojoin
 shortcut	purge_messages	basic_commands
 task	daily-review	review task body
 task	eepy-poster	review task body

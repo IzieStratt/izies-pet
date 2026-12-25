@@ -6,7 +6,6 @@ use crate::config::py_format;
 use crate::features::groundskeeper::health_monitor::report_error;
 use crate::framework::{App, Ctx, Registry};
 use crate::slack::api::{SlackApiExt, SlackError};
-use regex::Regex;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
 
@@ -62,28 +61,6 @@ fn channel_left_removed_dm(app: &App) -> String {
 fn welcome_message(app: &App) -> String {
     acfg(app, "welcome_message", "hihihihi!!! welcome to my channel, i've gone ahead and added you to {groups}, i dont ping often but if u wanna leave u can click this button right here :blush:")
 }
-fn shortcut_no_mention(app: &App) -> String {
-    acfg(app, "shortcut_no_mention", "this message doesn't have any ping group mentions :cry:")
-}
-fn shortcut_added(app: &App) -> String {
-    acfg(app, "shortcut_added", ":smile: added to <!subteam^{ug_id}|usergroup>")
-}
-fn shortcut_already(app: &App) -> String {
-    acfg(app, "shortcut_already", ":joy: already in <!subteam^{ug_id}|usergroup>")
-}
-fn shortcut_failed(app: &App) -> String {
-    acfg(app, "shortcut_failed", ":x: couldn't add to <!subteam^{ug_id}|usergroup> ({error})")
-}
-fn shortcut_leave_removed(app: &App) -> String {
-    acfg(app, "shortcut_leave_removed", ":smile: removed from <!subteam^{ug_id}|usergroup>")
-}
-fn shortcut_leave_not_in(app: &App) -> String {
-    acfg(app, "shortcut_leave_not_in", ":joy: you're not in <!subteam^{ug_id}|usergroup>")
-}
-fn shortcut_leave_failed(app: &App) -> String {
-    acfg(app, "shortcut_leave_failed", ":x: couldn't remove from <!subteam^{ug_id}|usergroup> ({error})")
-}
-
 // --- helpers ----------------------------------------------------------------------------------------------
 
 fn s<'a>(v: &'a Value, ptr: &str) -> &'a str {
@@ -172,11 +149,6 @@ pub(crate) fn group_allowed_in_channel(app: &App, group_id: &str, channel_id: &s
     group_id != hack_cuddle || channel_id == izie_noms
 }
 
-pub(crate) fn may_join_group(app: &Ctx, actor: &str, group: &str, channel: &str) -> bool {
-    !actor.is_empty() && (app.is_admin(actor) || (group_allowed_in_channel(app, group, channel) &&
-        (ping_group_ids(app).iter().any(|configured| configured == group))))
-}
-
 /// Adds `user_id` to the autojoin groups for a join event in `channel_id`.
 fn add_user_to_groups_for_channel(app: &Ctx, user_id: &str, channel_id: &str) -> Vec<(String, (Option<bool>, String))> {
     ping_group_ids(app)
@@ -234,97 +206,6 @@ pub fn format_removed_admin_message(user_id: &str, display_name: &str, results: 
         text += &format!(" - couldn't check {errors}");
     }
     text
-}
-
-fn collect_subteam_ids(obj: &Value, re: &Regex, out: &mut BTreeSet<String>) {
-    match obj {
-        Value::Object(m) => {
-            if m.get("type").and_then(Value::as_str) == Some("usergroup") {
-                if let Some(ug) = m.get("usergroup_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                    out.insert(ug.to_string());
-                }
-            }
-            for v in m.values() {
-                match v {
-                    Value::Object(_) | Value::Array(_) => collect_subteam_ids(v, re, out),
-                    Value::String(t) => {
-                        for c in re.captures_iter(t) {
-                            out.insert(c[1].to_string());
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-        Value::Array(a) => a.iter().for_each(|v| collect_subteam_ids(v, re, out)),
-        _ => {}
-    }
-}
-
-/// `_collect_subteam_ids`.
-pub fn collect_subteam_ids_of(obj: &Value) -> BTreeSet<String> {
-    let re = Regex::new(r"<!subteam\^([A-Z0-9]+)\|").unwrap();
-    let mut out = BTreeSet::new();
-    collect_subteam_ids(obj, &re, &mut out);
-    out
-}
-
-/// `_get_usergroup_handle` (falls back to the id on error). Only used in labels and messages; read from
-/// `usergroups.list`, since Slack has no `usergroups.info`.
-pub fn get_usergroup_handle(app: &Ctx, ug_id: &str) -> String {
-    crate::features::usergroup_lookup::handle_or_id(app, ug_id)
-}
-
-fn remember_member_change(app: &Ctx, ug_id: &str, user_id: &str, add: bool) {
-    if !ping_group_ids(app).iter().any(|g| g == ug_id) {
-        return;
-    }
-    let st = chan(app);
-    let mut km = st.known_members.lock().unwrap();
-    if let Some(map) = km.as_mut() {
-        let e = map.entry(ug_id.to_string()).or_default();
-        if add { e.insert(user_id.to_string()); } else { e.remove(user_id); }
-        save_known_ping_group_members(app, map);
-    }
-}
-
-/// `_add_user_to_usergroup`: "already" | "added".
-pub fn add_user_to_usergroup(app: &Ctx, ug_id: &str, user_id: &str) -> Result<String, SlackError> {
-    let mut existing = users_list(app, ug_id)?;
-    if existing.iter().any(|u| u == user_id) {
-        return Ok("already".into());
-    }
-    existing.push(user_id.to_string());
-    users_update(app, ug_id, &existing)?;
-    remember_member_change(app, ug_id, user_id, true);
-    Ok("added".into())
-}
-
-/// `_remove_user_from_usergroup`: "not_in" | "removed".
-pub fn remove_user_from_usergroup(app: &Ctx, ug_id: &str, user_id: &str) -> Result<String, SlackError> {
-    let mut existing = users_list(app, ug_id)?;
-    let Some(i) = existing.iter().position(|u| u == user_id) else { return Ok("not_in".into()) };
-    existing.remove(i);
-    users_update(app, ug_id, &existing)?;
-    remember_member_change(app, ug_id, user_id, false);
-    Ok("removed".into())
-}
-
-/// `_render_group_choice_blocks`.
-pub fn render_group_choice_blocks(title: &str, action_id: &str, group_choices: &[(String, String)], include_all: bool, all_group_ids: &[String]) -> Value {
-    let mut blocks = vec![json!({"type": "section", "text": {"type": "mrkdwn", "text": title}})];
-    let mut elements = vec![];
-    if include_all {
-        elements.push(json!({"type": "button", "text": {"type": "plain_text", "text": "All groups"}, "value": format!("all:{}", all_group_ids.join(",")), "action_id": action_id}));
-    }
-    for (ug_id, handle) in group_choices {
-        elements.push(json!({"type": "button", "text": {"type": "plain_text", "text": format!("@{handle}")}, "value": ug_id, "action_id": action_id}));
-    }
-    if !elements.is_empty() {
-        elements.truncate(25);
-        blocks.push(json!({"type": "actions", "elements": elements}));
-    }
-    Value::Array(blocks)
 }
 
 // --- events -----------------------------------------------------------------------------------------------
@@ -528,200 +409,6 @@ pub fn handle_admin_remove_from_ping_group(app: &Ctx, body: &Value) {
     }
 }
 
-// --- shortcuts --------------------------------------------------------------------------------------------
-
-struct ShortcutCtx {
-    user_id: String,
-    channel: Value,
-    channel_name: String,
-    display_name: String,
-    mentions: Vec<String>,
-}
-
-/// The shared head of both shortcuts; `None` when the handler should stop.
-fn shortcut_head(app: &Ctx, body: &Value) -> Option<ShortcutCtx> {
-    let user_id = s(body, "/user/id").to_string();
-    if user_id.is_empty() {
-        return None;
-    }
-    let channel = channel_value(body);
-    let channel_name = body.pointer("/channel/name").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| channel.as_str().unwrap_or("").to_string());
-    let display_name = match user_info_of(app, &user_id) {
-        Ok(i) => name_or_id(&i, &user_id),
-        Err(_) => user_id.clone(),
-    };
-    let message = body.get("message").cloned().unwrap_or(json!({}));
-    let ids = collect_subteam_ids_of(&message);
-    if ids.is_empty() {
-        let _ = post_ephemeral(app, &channel, &user_id, &shortcut_no_mention(app));
-        return None;
-    }
-    Some(ShortcutCtx { user_id, channel, channel_name, display_name, mentions: ids.into_iter().collect() })
-}
-
-fn membership(app: &Ctx, c: &ShortcutCtx) -> Vec<(String, String, bool)> {
-    c.mentions
-        .iter()
-        .map(|ug| {
-            let handle = get_usergroup_handle(app, ug);
-            match users_list(app, ug) {
-                Ok(u) => (ug.clone(), handle, u.iter().any(|x| *x == c.user_id)),
-                Err(_) => (ug.clone(), handle, false),
-            }
-        })
-        .collect()
-}
-
-fn lines_text(app: &App, lines: Vec<String>, ch: &Value, user: &str) {
-    if !lines.is_empty() {
-        let _ = post_ephemeral(app, ch, user, &lines.join("\n"));
-    }
-}
-
-fn fmt_ug(tpl: &str, ug: &str) -> String {
-    py_format(tpl, &[("ug_id", ug)])
-}
-fn fmt_ug_err(tpl: &str, ug: &str, err: &str) -> String {
-    py_format(tpl, &[("ug_id", ug), ("error", err)])
-}
-
-/// `handle_add_to_ping_group_shortcut`.
-pub fn handle_add_to_ping_group_shortcut(app: &Ctx, body: &Value) {
-    let Some(c) = shortcut_head(app, body) else { return };
-    let mut c = c;
-    c.mentions.retain(|group| may_join_group(app, &c.user_id, group, c.channel.as_str().unwrap_or("")));
-    if c.mentions.is_empty() {
-        let _ = post_ephemeral(app, &c.channel, &c.user_id, "These groups are not open to self-join. Ask the admin.");
-        return;
-    }
-    let membership = membership(app, &c);
-    let not_in: Vec<(String, String)> = membership.iter().filter(|m| !m.2).map(|m| (m.0.clone(), m.1.clone())).collect();
-    let already_in: Vec<String> = membership.iter().filter(|m| m.2).map(|m| m.0.clone()).collect();
-    if c.mentions.len() > 1 && not_in.len() > 1 {
-        let title = if already_in.is_empty() { "You are not in any mentioned groups. Which one should I join you to?" } else { "You are already in some mentioned groups. Which remaining one should I join you to?" };
-        let all: Vec<String> = not_in.iter().map(|(u, _)| u.clone()).collect();
-        let _ = app.api.bot("chat.postEphemeral", json!({
-            "channel": c.channel, "user": c.user_id, "text": "Choose which group(s) to join.",
-            "blocks": render_group_choice_blocks(title, "shortcut_join_group_choice", &not_in, already_in.is_empty(), &all),
-        }));
-        return;
-    }
-    let (mut added, mut already, mut failed) = (vec![], already_in.clone(), vec![]);
-    for (ug_id, _) in &not_in {
-        let handle = get_usergroup_handle(app, ug_id);
-        match add_user_to_usergroup(app, ug_id, &c.user_id) {
-            Ok(r) if r == "already" => {
-                already.push(ug_id.clone());
-                println!("[shortcut] {} ({}) already in @{handle} (used in #{})", c.display_name, c.user_id, c.channel_name);
-            }
-            Ok(_) => {
-                added.push(ug_id.clone());
-                println!("[shortcut] {} ({}) added to @{handle} (used in #{})", c.display_name, c.user_id, c.channel_name);
-            }
-            Err(e) => {
-                let err = api_err(&e);
-                println!("[shortcut] {} ({}) FAILED to add to @{handle}: {err} (used in #{})", c.display_name, c.user_id, c.channel_name);
-                failed.push((ug_id.clone(), err));
-            }
-        }
-    }
-    let mut lines = vec![];
-    lines.extend(added.iter().map(|u| fmt_ug(&shortcut_added(app), u)));
-    lines.extend(already.iter().map(|u| fmt_ug(&shortcut_already(app), u)));
-    lines.extend(failed.iter().map(|(u, e)| fmt_ug_err(&shortcut_failed(app), u, e)));
-    lines_text(app, lines, &c.channel, &c.user_id);
-}
-
-/// `handle_leave_ping_group_shortcut`.
-pub fn handle_leave_ping_group_shortcut(app: &Ctx, body: &Value) {
-    let Some(c) = shortcut_head(app, body) else { return };
-    let membership = membership(app, &c);
-    let removable: Vec<(String, String)> = membership.iter().filter(|m| m.2).map(|m| (m.0.clone(), m.1.clone())).collect();
-    let mut not_in: Vec<String> = membership.iter().filter(|m| !m.2).map(|m| m.0.clone()).collect();
-    if removable.len() > 1 {
-        let all: Vec<String> = removable.iter().map(|(u, _)| u.clone()).collect();
-        let _ = app.api.bot("chat.postEphemeral", json!({
-            "channel": c.channel, "user": c.user_id, "text": "Choose which group to leave.",
-            "blocks": render_group_choice_blocks("Which mentioned group do you want to leave?", "shortcut_leave_group_choice", &removable, true, &all),
-        }));
-        return;
-    }
-    let (mut removed, mut failed) = (vec![], vec![]);
-    for (ug_id, handle) in &removable {
-        match remove_user_from_usergroup(app, ug_id, &c.user_id) {
-            Ok(r) if r == "removed" => {
-                removed.push(ug_id.clone());
-                println!("[shortcut] {} ({}) removed from @{handle} (used in #{})", c.display_name, c.user_id, c.channel_name);
-            }
-            Ok(_) => {
-                not_in.push(ug_id.clone());
-                println!("[shortcut] {} ({}) not in @{handle} (leave used in #{})", c.display_name, c.user_id, c.channel_name);
-            }
-            Err(e) => {
-                let err = api_err(&e);
-                println!("[shortcut] {} ({}) FAILED to remove from @{handle}: {err} (used in #{})", c.display_name, c.user_id, c.channel_name);
-                failed.push((ug_id.clone(), err));
-            }
-        }
-    }
-    let mut lines = vec![];
-    lines.extend(removed.iter().map(|u| fmt_ug(&shortcut_leave_removed(app), u)));
-    lines.extend(not_in.iter().map(|u| fmt_ug(&shortcut_leave_not_in(app), u)));
-    lines.extend(failed.iter().map(|(u, e)| fmt_ug_err(&shortcut_leave_failed(app), u, e)));
-    lines_text(app, lines, &c.channel, &c.user_id);
-}
-
-fn choice_targets(selected: &str) -> Vec<String> {
-    match selected.strip_prefix("all:") {
-        Some(ids) => ids.split(',').filter(|u| !u.is_empty()).map(str::to_string).collect(),
-        None => vec![selected.to_string()],
-    }
-}
-
-/// `handle_shortcut_join_group_choice`.
-pub fn handle_shortcut_join_group_choice(app: &Ctx, body: &Value) {
-    let (user_id, channel_id, selected) = (s(body, "/user/id"), s(body, "/channel/id"), s(body, "/actions/0/value"));
-    if user_id.is_empty() || channel_id.is_empty() || selected.is_empty() {
-        return;
-    }
-    let (mut added, mut already, mut failed) = (vec![], vec![], vec![]);
-    for ug in choice_targets(selected) {
-        if !may_join_group(app, user_id, &ug, channel_id) { failed.push((ug, "group_not_open".into())); continue; }
-        match add_user_to_usergroup(app, &ug, user_id) {
-            Ok(r) if r == "added" => added.push(ug),
-            Ok(_) => already.push(ug),
-            Err(e) => failed.push((ug, api_err(&e))),
-        }
-    }
-    let mut lines = vec![];
-    lines.extend(added.iter().map(|u| fmt_ug(&shortcut_added(app), u)));
-    lines.extend(already.iter().map(|u| fmt_ug(&shortcut_already(app), u)));
-    lines.extend(failed.iter().map(|(u, e)| fmt_ug_err(&shortcut_failed(app), u, e)));
-    lines_text(app, lines, &json!(channel_id), user_id);
-}
-
-/// `handle_shortcut_leave_group_choice`.
-pub fn handle_shortcut_leave_group_choice(app: &Ctx, body: &Value) {
-    let (user_id, channel_id, selected) = (s(body, "/user/id"), s(body, "/channel/id"), s(body, "/actions/0/value"));
-    if user_id.is_empty() || channel_id.is_empty() || selected.is_empty() {
-        return;
-    }
-    let (mut removed, mut not_in, mut failed) = (vec![], vec![], vec![]);
-    for ug in choice_targets(selected) {
-        match remove_user_from_usergroup(app, &ug, user_id) {
-            Ok(r) if r == "removed" => removed.push(ug),
-            Ok(_) => not_in.push(ug),
-            Err(e) => failed.push((ug, api_err(&e))),
-        }
-    }
-    let mut lines = vec![];
-    lines.extend(removed.iter().map(|u| fmt_ug(&shortcut_leave_removed(app), u)));
-    lines.extend(not_in.iter().map(|u| fmt_ug(&shortcut_leave_not_in(app), u)));
-    lines.extend(failed.iter().map(|(u, e)| fmt_ug_err(&shortcut_leave_failed(app), u, e)));
-    let text = if lines.is_empty() { ":x: no groups processed".to_string() } else { lines.join("\n") };
-    let _ = post_ephemeral(app, &json!(channel_id), user_id, &text);
-}
-
 pub fn register(reg: &mut Registry) {
     let app = reg.app();
     if autojoin_enabled(&app) {
@@ -737,10 +424,6 @@ pub fn register(reg: &mut Registry) {
     reg.action("leave_ping_group", |app, i| handle_leave_ping_group(app, &i.payload));
     reg.action("remove_from_ping_group_on_leave", |app, i| handle_remove_from_ping_group_on_leave(app, &i.payload));
     reg.action("admin_remove_from_ping_group", |app, i| handle_admin_remove_from_ping_group(app, &i.payload));
-    reg.shortcut("add_to_ping_group", |app, i| handle_add_to_ping_group_shortcut(app, &i.payload));
-    reg.shortcut("leave_ping_group", |app, i| handle_leave_ping_group_shortcut(app, &i.payload));
-    reg.action("shortcut_join_group_choice", |app, i| handle_shortcut_join_group_choice(app, &i.payload));
-    reg.action("shortcut_leave_group_choice", |app, i| handle_shortcut_leave_group_choice(app, &i.payload));
 }
 
 #[cfg(test)]
@@ -978,29 +661,5 @@ mod tests {
         let g = groups.lock().unwrap();
         assert!(g[MAIN_GROUP].is_empty());
         assert_eq!(g[SECOND_GROUP], [LEAVER]);
-    }
-
-    #[test]
-    fn collects_subteam_ids_from_text_and_blocks() {
-        let m = json!({"text": "hi <!subteam^S1|@a>", "blocks": [{"elements": [{"type": "usergroup", "usergroup_id": "S2"}]}]});
-        assert_eq!(collect_subteam_ids_of(&m), BTreeSet::from(["S1".to_string(), "S2".to_string()]));
-    }
-
-    #[test]
-    fn join_shortcut_adds_only_to_allowed_groups() {
-        let (t, g) = fake_app(&cfg().replacen(&format!("autojoin_ping_group_ids: [{MAIN_GROUP}, {SECOND_GROUP}]"), "autojoin_ping_group_ids: [S1, S2]", 1), &[("S1", &[])], &[]);
-        t.shortcut("add_to_ping_group", json!({"channel": {"id": "C1", "name": "c"}, "message": {"text": "<!subteam^S1|@a>"}}));
-        assert_eq!(eph_texts(&t), [":smile: added to <!subteam^S1|usergroup>"]);
-        assert!(!g.lock().unwrap()["S1"].is_empty());
-    }
-
-    #[test]
-    fn join_shortcut_offers_a_menu_for_several_groups() {
-        let (t, _) = fake_app(&cfg().replacen(&format!("autojoin_ping_group_ids: [{MAIN_GROUP}, {SECOND_GROUP}]"), "autojoin_ping_group_ids: [S1, S2]", 1), &[("S1", &[]), ("S2", &[])], &[]);
-        t.shortcut("add_to_ping_group", json!({"channel": {"id": "C1", "name": "c"}, "message": {"text": "<!subteam^S1|@a> <!subteam^S2|@b>"}}));
-        let e = &t.fake.calls_to("chat.postEphemeral")[0];
-        assert_eq!(e["text"], "Choose which group(s) to join.");
-        assert_eq!(e["blocks"][1]["elements"][0]["value"], "all:S1,S2");
-        assert_eq!(e["blocks"][1]["elements"].as_array().unwrap().len(), 3);
     }
 }
