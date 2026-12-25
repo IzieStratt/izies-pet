@@ -9,7 +9,6 @@ pub mod scrobbler;
 pub mod lostfm_push;
 pub mod groundskeeper;
 pub mod stalker_commands;
-pub mod usergroup_lookup;
 pub mod autojoin;
 pub mod basic_commands;
 pub mod chan_shared;
