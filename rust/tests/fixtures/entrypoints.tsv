@@ -1,0 +1,46 @@
+kind	trigger	module or registration gate
+/iz	restart	admin wrapper
+/iz	shutdown	admin wrapper
+/iz	rip	admin wrapper
+/iz	del	admin wrapper
+/iz	config	admin wrapper
+/iz	cycles	admin wrapper
+/iz	eepy	admin wrapper
+/iz	man-add	admin wrapper
+/iz	count	admin wrapper
+/iz	paws	admin wrapper
+/iz	unpaws	admin wrapper
+/iz	autostart	admin wrapper
+/iz	stalkers	admin wrapper
+/iz	end	admin wrapper
+/iz	review	admin wrapper
+/iz	log	handler decides
+event	member_joined_channel	autojoin
+event	app_mention	autojoin
+event	app_mention	event_fallbacks
+event	channel_left	event_fallbacks
+event	group_left	event_fallbacks
+event	member_joined_channel	event_fallbacks
+event	member_left_channel	event_fallbacks
+event	message	event_fallbacks
+event	team_join	event_fallbacks
+observer	member_left_channel	removal_notification
+observer	member_left_channel	autojoin
+action	leave_ping_group	autojoin
+action	remove_from_ping_group_on_leave	autojoin
+action	admin_remove_from_ping_group	autojoin
+action	shortcut_join_group_choice	autojoin
+action	shortcut_leave_group_choice	autojoin
+action pattern	^iz_config/	watchall
+action	eepy_confirm	eepy
+action	health_open_log	health_monitor
+action	health_resume	health_monitor
+view	health_settings	health_monitor
+shortcut	add_to_ping_group	autojoin
+shortcut	leave_ping_group	autojoin
+shortcut	purge_messages	basic_commands
+task	daily-review	review task body
+task	eepy-poster	review task body
+task	lostfm-push	review task body
+task	health-monitor	review task body
+task	health-watchdog	review task body

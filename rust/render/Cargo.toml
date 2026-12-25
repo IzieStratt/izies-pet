@@ -1,0 +1,9 @@
+[package]
+name = "ms-render"
+version = "0.1.0"
+edition = "2021"
+description = "Drawing primitives for the health chart"
+publish = false
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "gif", "jpeg", "webp"] }

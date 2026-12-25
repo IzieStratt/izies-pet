@@ -1,0 +1,18 @@
+.env
+.env.bak*
+.DS_Store
+
+# Your own settings, read on top of config.yaml
+config.local.yaml
+.config.local.yaml.tmp
+
+# State, logs and build output
+*_state.json
+*_state.json.tmp
+daily_stats.json
+toggles.json
+listens.db*
+*.log
+*.bak
+health_history.jsonl
+rust/target/

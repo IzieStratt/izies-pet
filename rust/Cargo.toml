@@ -1,0 +1,99 @@
+[package]
+name = "izies-pet"
+version = "0.1.0"
+edition = "2021"
+description = "izie's Slack bot"
+publish = false
+
+[workspace]
+members = ["render"]
+default-members = [".", "render"]
+
+[dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "macros", "time", "net", "signal", "io-util", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml = "0.9"
+regex = "1"
+regex-syntax = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "blocking", "multipart"] }
+ms-render = { path = "render" }
+image = { version = "0.25", default-features = false, features = ["png", "gif", "jpeg", "webp"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+log = { version = "0.4", features = ["std"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+chrono = { version = "0.4.45", features = ["clock"] }
+libc = "0.2"
+hyper = { version = "1", default-features = false }
+rusqlite = { version = "0.32", features = ["bundled"] }
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-zoneinfo", "tzdb-bundle-always"] }
+freetype-rs = "0.38"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[profile.release]
+# The bot idles almost all the time: build everything for size, and only the image pipeline (ms-render and the
+# crates it decodes/encodes/colour-manages with) for speed.
+opt-level = "s"
+lto = false
+codegen-units = 16
+panic = "unwind" # handlers are isolated with catch_unwind (an observer panic must not kill the bot)
+strip = true
+
+[profile.release.package."ms-render"]
+opt-level = 3
+
+[profile.release.package.image]
+opt-level = 3
+
+[profile.release.package.png]
+opt-level = 3
+
+[profile.release.package.gif]
+opt-level = 3
+
+[profile.release.package.fdeflate]
+opt-level = 3
+
+[profile.release.package.flate2]
+opt-level = 3
+
+[profile.release.package."miniz_oxide"]
+opt-level = 3
+
+[profile.release.package.adler2]
+opt-level = 3
+
+[profile.release.package.crc32fast]
+opt-level = 3
+
+[profile.release.package."simd-adler32"]
+opt-level = 3
+
+[profile.release.package.bytemuck]
+opt-level = 3
+
+[profile.release.package."num-traits"]
+opt-level = 3
+
+[profile.parity]
+inherits = "release"
+opt-level = 3
+lto = false
+codegen-units = 16
+strip = false
+
+[profile.test]
+opt-level = 3
+
+# CI tests: dependencies and ms-render stay at opt-level 3 (the render tests are slow below that), but the bot crate
+# itself is compiled unoptimised: its tests run in seconds either way and it is the part rebuilt on every change.
+[profile.ci-test]
+inherits = "parity"
+debug = 0
+incremental = false
+
+[profile.ci-test.package.izies-pet]
+opt-level = 0

@@ -1,0 +1,194 @@
+# Start here: fill in the `slack` section below, then the timezone in `settings`. The rest works as is.
+# Tokens and API keys do NOT go in this file; they go in .env. Setup guide: AGENTS.md
+#
+# To get an ID in Slack: open a profile > three dots > Copy member ID (U...), or right-click a channel >
+# View channel details, and copy the ID at the bottom (C...). Leave anything you don't use as "".
+
+slack:
+  # Required
+  userid: "" # Your member ID (U...). Used for your status and your messages
+  admin_user: "" # Who can run admin commands and gets the notifications and alerts. Usually the same as userid
+  channel: "" # Channel ID (C...) for the music and game posts
+
+  # Optional: fill in the ones for the features you want
+  izie_noms_channel: "" # Channel for the bedtime message and daily review. Empty = same as channel
+  lastfm_user: "" # Your Last.fm username
+  steam_id: "" # Your SteamID64 (a 17-digit number, keep the quotes)
+  hackatime_user: "" # Your Hackatime user. Empty = userid
+  autojoin_ping_group_ids: [] # User group IDs (S...) that people who join a monitored channel are added to
+  hack-cuddle-ping_pinggroup_id: "" # One user group (S...) that only joins and leaves in izie_noms_channel change. /iz count compares against it
+
+  # More admins
+  admin_users: [] # More admins (user ids). They can do everything admin_user can, including commands that act with your user token
+  admins_get_alerts: false # Every admin gets the join/leave notices and alerts. /iz config admin-alerts on|off overrides this
+  admins_share_own_tools: false # Every admin gets "purge messages". /iz config admin-tools on|off overrides this
+
+style:
+  emoji_now_playing: ":notes:"
+  emoji_session: ""
+  emoji_summary: ":checkered_flag:"
+  steam_playing: ":video_game:"
+  steam_stopped: ":joystick:"
+
+messages:
+  priming: "Priming to avoid posting historical tracks..."
+
+  eepy_time_message: |
+    :zzz: {admin_mention} it's time for eepy :3
+
+  review_message: |
+    *:sparkles: review time for {date_label} :3*
+
+    :computer: coding (<https://hackatime.hackclub.com|hackatime>)
+    {coding_section}
+
+    :headphones: music (<https://vs.izie.top/lostfm/|lostfm>)
+    {music_section}
+
+  session_start_slack: "{emoji} Listening session started at {time}"
+  session_start_console: "Listening session started"
+
+  now_playing_console: "Now playing: {artist} - {track}"
+  track_message_slack: "{emoji} <{link}|{artist} - {track}> ({album})"
+
+  steam_now_playing:
+    - "{emoji} gayming: <{game_link}|{game_name}>!"
+
+  steam_stopped_playing:
+    - "{emoji} time to do it irl :>"
+
+  session_summary_slack: |
+    {emoji} Session ended at {end_time}
+    Tracks: {track_count}
+    Listening time: {duration}
+    Top artist: {top_artist} ({top_count})
+    Top song: {top_song} ({song_count})
+
+  session_summary_console: |
+    Session ended
+    Tracks: {track_count}
+    Listening time: {duration}
+    Top artist: {top_artist} ({top_count})
+    Top song: {top_song} ({song_count})
+
+status:
+  enabled: true
+  template: "{artist} - {track}"
+  emoji: ":headphones:"
+
+steam_status:
+  enabled: true
+  template: "Playing: {game_name}"
+  emoji: ":video_game:"
+
+eepy_status:
+  enabled: true
+  text: "eepy"
+  emoji: ":sleeping:"
+  auto_enabled: true
+  auto_time: "11:59PM"
+  status_off_time: "6:00AM"
+  school_status_enabled: false
+  school_status_time: "9:00AM"
+  school_status_text: "in school"
+  school_status_emoji: ":coffee:"
+  # Local dates to skip, in YYYY-MM-DD format. Weekends are skipped automatically.
+  holidays: []
+
+settings:
+  timezone: "America/New_York" # Change to yours, e.g. "Europe/London"
+  permission_denied_message: "nuh uh :stuck_out_tongue:"
+  autostart: true # Whether to start automatically when computer turns on
+  poll_interval: 45
+  idle_poll_interval: 300
+  warmup_duration: 120
+  warmup_poll_interval: 30
+  lastfm_recent_limit: 50
+  lastfm_flicker_silence_requests: 2
+  daily_stats_reset_enabled: true
+  daily_stats_reset_time: "02:30"
+  daily_stats_reset_days: 1
+  session_timeout: 600
+  lastfm_session_timeout: 600
+  lastfm_timeout: 20
+  steam_session_timeout: 240
+  steam_timeout: 10
+  delete_delay: 1.2
+  daily_review_enabled: true
+  daily_review_time: "8:30PM"
+  daily_review_delay: 5
+  daily_review_check_interval: 300
+  daily_review_max_artists: 3
+  daily_review_max_songs: 3
+  daily_review_max_projects: 3
+  daily_review_show_alltime: true
+  eepy_enabled: true
+  eepy_time: "8:31PM"
+  hackatime_api_base: "https://hackatime.hackclub.com/api"
+  hackatime_timeout: 20
+
+stalkers:
+  lastfm: true
+  steam: true
+
+removal_notification:
+  enabled: true
+  owner_user_id: ""
+  message: ":wave: I was removed from {channel_name} (`{channel_id}`)."
+
+autojoin:
+  enabled: true
+  monitor_channels: [] # Channel IDs (C...) where joining adds people to the ping groups
+  message: |
+    you've been added to the ping groups! :3
+
+    if you don't want to be here anymore you can leave with the button below :cry:
+  welcome_message: "hihihihi!!! welcome to my channel, i've gone ahead and added you to {groups}, i dont ping often but if u wanna leave u can click this button right here :blush:" # Ephemeral shown in the channel to the joiner; {groups} becomes the @ping-group mentions
+  leave_button_text: "Leave ping-group"
+  leave_message: ":wave: you've been removed from the ping groups. you can rejoin by joining the channel again."
+  already_in_message: ":joy: you're not in any ping group so i can't remove you lol"
+  ping_group_joined_admin: ":tada: <@{user_id}> ({user_name}) joined the ping groups"
+  ping_group_left_admin: ":cry:  <@{user_id}> ({user_name}) left the ping groups"
+  channel_left_admin: ":cry: <@{user_id}> ({user_name}) left {channel_name}"
+  channel_joined_admin: ":smile: <@{user_id}> ({user_name}) joined {channel_name}"
+  channel_remove_prompt: "since you're leaving {channel_name}, do you also want to be removed from the ping groups?"
+  shortcut_no_text: "this message doesn't have any ping groups i can see :cry:"
+  shortcut_no_mention: "this message doesn't have any ping group mentions :cry:"
+  shortcut_added: ":smile: added to <!subteam^{ug_id}|usergroup>"
+  shortcut_already: ":joy: already in <!subteam^{ug_id}|usergroup>"
+  shortcut_failed: ":x: couldn't add to <!subteam^{ug_id}|usergroup> ({error})"
+  shortcut_admin_joined: ":smile: <@{user_id}> ({user_name}) joined @{ug_handle}"
+  shortcut_leave_removed: ":smile: removed from <!subteam^{ug_id}|usergroup>"
+  shortcut_leave_not_in: ":joy: you're not in <!subteam^{ug_id}|usergroup>"
+  shortcut_leave_failed: ":x: couldn't remove from <!subteam^{ug_id}|usergroup> ({error})"
+  shortcut_leave_title_choose: "Which group do you want to leave?"
+  shortcut_leave_button_all: "Leave all groups"
+  shortcut_leave_button_one: "Leave @{ug_handle}"
+  shortcut_leave_fallback_one: "Leave <!subteam^{ug_id}|@{ug_handle}>?"
+  shortcut_leave_fallback_all: "Leave all groups?"
+  shortcut_leave_fallback_final: "*Which group do you want to leave?*\n{handles}\n\n_Use /iz leave-group <name>_"
+  shortcut_join_title_not_in: "You are not in any mentioned groups. Which one should I join you to?"
+  shortcut_join_title_already_in: "You are already in some mentioned groups. Which remaining one should I join you to?"
+  shortcut_join_choose_text: "Choose which group(s) to join."
+  shortcut_join_button_all: "All groups"
+
+health_monitor:
+  enabled: true
+  channel_id: "" # Channel ID (C...); empty = no alerts. Where resource alerts and error reports go
+  interval_seconds: 60 # How often resources are sampled
+  sustain: 3 # A limit must be crossed this many samples in a row before alerting
+  bot_memory_mb: 900 # Bot + child processes (GIF renderers)
+  cpu_percent: 90 # Bot + children, % of one core
+  min_free_memory_percent: 15 # Machine memory available
+  disk_percent: 90
+  auto_recover: true # Over a memory/CPU limit: find the part of the bot causing it and slow it down, then pause it. Over the disk limit: clean up what the bot can do without (old pfp copies, files left behind by a crash) and post what it freed
+  # cleanup_dirs: [] # More folders to clear of the bot's leftover files (*.tmp, quote_*.png); the bot's folder and its binary's folder are always checked
+  recover_after: 5 # Samples over a limit before stepping in
+  restore_after: 10 # Samples back under the limits before a slowed/paused part is eased back (doubles if it keeps tripping)
+  never_pause: [] # Parts that may be slowed but never paused
+  max_restarts_per_hour: 0 # Last resort when no part can be blamed: restart the whole bot (0 = never)
+  alert_cooldown_seconds: 3600 # At most one new resource alert per hour (recoveries always post)
+  error_cooldown_seconds: 1800 # The same error is posted at most once per 30 min (with a count meanwhile)
+  error_flush_seconds: 60 # Errors are batched into one message this often
+  chart_hours: 6
+

@@ -1,0 +1,15 @@
+{"name": "self_signed", "mode": "reason", "type": "SSLError", "text": "_PublicHTTPSPool(host='127.0.0.1', port=PORT): Max retries exceeded with url: /feed?x=1 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1147)')))"}
+{"name": "hostname_mismatch", "mode": "reason", "type": "SSLError", "text": "_PublicHTTPSPool(host='localhost', port=PORT): Max retries exceeded with url: /feed?x=1 (Caused by SSLError(SSLCertVerificationError(1, \"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'localhost'. (_ssl.c:1147)\")))"}
+{"name": "reason_phrase", "mode": "reason", "type": "HTTPError", "text": "404 Client Error: Nope Not Here for url: https://127.0.0.1:PORT/feed?x=1"}
+{"name": "truncated_body", "mode": "trunc", "type": "ChunkedEncodingError", "text": "('Connection broken: IncompleteRead(2 bytes read, 8 more expected)', IncompleteRead(2 bytes read, 8 more expected))"}
+{"name": "wrong_version", "mode": "plain", "type": "SSLError", "text": "_PublicHTTPSPool(host='127.0.0.1', port=PORT): Max retries exceeded with url: /feed?x=1 (Caused by SSLError(SSLError(1, '[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1147)')))"}
+{"name": "eof", "mode": "close", "type": "SSLError", "text": "_PublicHTTPSPool(host='127.0.0.1', port=PORT): Max retries exceeded with url: /feed?x=1 (Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)')))"}
+{"name": "garbage", "mode": "garbage", "type": "ConnectionError", "text": "('Connection aborted.', BadStatusLine('GARBAGE\\r\\n'))"}
+{"name": "refused", "mode": null, "type": "ConnectionError", "text": "('Connection aborted.', ConnectionRefusedError(6PORT, 'Connection refused'))"}
+{"name": "slow_headers", "mode": "slow", "type": "ReadTimeout", "text": "_PublicHTTPSPool(host='127.0.0.1', port=PORT): Read timed out. (read timeout=1)"}
+{"name": "slow_body", "mode": "slowbody", "type": "ConnectionError", "text": "_PublicHTTPSPool(host='127.0.0.1', port=PORT): Read timed out."}
+{"name": "reset_body", "mode": "reset_body", "type": "ChunkedEncodingError", "text": "(\"Connection broken: ConnectionResetError(54, 'Connection reset by peer')\", ConnectionResetError(54, 'Connection reset by peer'))"}
+{"name": "chunked_trunc", "mode": "chunked_trunc", "type": "ChunkedEncodingError", "text": "Response ended prematurely"}
+{"name": "no_response", "mode": "nohead", "type": "ConnectionError", "text": "('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"name": "reset", "mode": "reset", "type": "ConnectionError", "text": "('Connection aborted.', ConnectionResetError(54, 'Connection reset by peer'))"}
+{"name": "connect_timeout", "mode": null, "type": "ReadTimeout", "text": "_PublicHTTPSPool(host='192.0.2.1', port=PORT): Read timed out. (read timeout=1)"}
